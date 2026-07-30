@@ -414,7 +414,13 @@ public class GoogleGenAiChatModel implements ChatModel, DisposableBean {
 			}
 		}
 		catch (Exception e) {
-			throw new RuntimeException("Failed to parse JSON: " + json, e);
+			// Tool execution error messages (and other plain-text payloads) are not
+			// valid JSON. Wrap the raw text instead of failing the whole request build.
+			LoggerFactory.getLogger(GoogleGenAiChatModel.class)
+				.warn("Failed to parse JSON, wrapping raw text in a result map: {}", json, e);
+			Map<String, Object> wrapper = new HashMap<>();
+			wrapper.put("result", json);
+			return wrapper;
 		}
 	}
 
